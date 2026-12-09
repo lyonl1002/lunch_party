@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>聚餐海報編輯器 V2</title>
-<style>*{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:#eee8dc;margin:16px;color:#392719}main{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}canvas{width:min(100%,530px);height:auto;border:1px solid #b78635}aside{width:390px;max-width:100%}label{display:block;margin:8px 0}textarea,input,select,button{font:inherit;max-width:100%}textarea{width:100%;min-height:55px}button{padding:10px;margin:4px;cursor:pointer}#fields{max-height:65vh;overflow:auto}fieldset{border:1px solid #c6b69a;margin:8px 0;padding:8px}input[type=number]{width:85px}#status{min-height:1.5em} @media(max-width:750px){#fields{max-height:none}aside{width:100%}}</style></head>
-<body><h1>聚餐海報編輯器 V2</h1><p>修改文字、字型、大小與顏色後，匯出 PNG，再上傳覆蓋 GitHub 的 poster.png。</p><p><a href="./index.html">返回聚餐邀請網頁</a></p><main><canvas id="c" width="1056" height="1408"></canvas><aside><label>全海報字型 <select id="font"><option>Noto Serif TC</option><option>Microsoft JhengHei</option><option>DFKai-SB</option><option>PingFang TC</option><option>serif</option></select></label><label>自訂字型名稱 <input id="custom" placeholder="已安裝字型"></label><button id="download" disabled>匯出 poster.png</button><button id="save">儲存編輯設定</button><button id="reset">重設</button><p id="status" role="status">載入插畫中…</p><div id="fields"></div></aside></main><script>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>聚餐海報編輯器 V3</title>
+<style>*{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:#eee8dc;margin:16px;color:#392719}main{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}canvas{display:block;width:min(100%,530px);max-width:100%;height:auto;aspect-ratio:3/4;border:1px solid #b78635}aside{width:390px;max-width:100%}label{display:block;margin:8px 0}textarea,input,select,button{font:inherit;max-width:100%}textarea{width:100%;min-height:55px}button{padding:10px;margin:4px;cursor:pointer}#fields{max-height:65vh;overflow:auto}fieldset{border:1px solid #c6b69a;margin:8px 0;padding:8px}input[type=number]{width:85px}#status{min-height:1.5em} @media(max-width:750px){#fields{max-height:none}aside{width:100%}}</style></head>
+<body><h1>聚餐海報編輯器 V3</h1><p>修改文字、字型、大小與顏色後，匯出 PNG，再上傳覆蓋 GitHub 的 poster.png。文字過長時會自動換行及縮小，避免超出欄位。</p><p><a href="./index.html">返回聚餐邀請網頁</a></p><main><canvas id="c" width="1056" height="1408"></canvas><aside><label>全海報字型 <select id="font"><option>Noto Serif TC</option><option>Microsoft JhengHei</option><option>DFKai-SB</option><option>PingFang TC</option><option>serif</option></select></label><label>自訂字型名稱 <input id="custom" placeholder="已安裝字型"></label><label>輸出解析度 <select id="resolution"><option value="2">高畫質 2112 × 2816</option><option value="1">原尺寸 1056 × 1408</option></select></label><button id="download" disabled>匯出完整 poster.png</button><button id="save">儲存編輯設定</button><button id="reset">重設</button><p id="status" role="status">載入插畫中…</p><div id="fields"></div></aside></main><script>
 const original = [
 {"type": "rect", "x": 0, "y": 0, "w": 1056, "h": 1408, "color": "#f9efd6", "stroke": null},
 {"type": "rect", "x": 18, "y": 18, "w": 1020, "h": 1372, "color": "#fff6df", "stroke": "#b78635"},
@@ -57,12 +57,71 @@ const key='lunch-editor-v2';
 const textEntries=()=>E.filter(e=>e.type==='text');
 try{const saved=JSON.parse(localStorage.getItem(key)||localStorage.getItem('lunch-editor')||'null');if(saved){const entries=saved.texts||(Array.isArray(saved.E)?saved.E.filter(e=>e.type==='text'):[]);textEntries().forEach((e,i)=>{const v=entries[i];if(v&&typeof v.text==='string'){e.text=v.text;if(Number.isFinite(v.size))e.size=Math.min(100,Math.max(10,v.size));if(/^#[0-9a-f]{6}$/i.test(v.color))e.color=v.color;}});if([...font.options].some(o=>o.value===saved.font))font.value=saved.font;custom.value=typeof saved.custom==='string'?saved.custom:'';}}catch(err){console.warn(err);}
 const imgs={};
-function draw(){ctx.clearRect(0,0,c.width,c.height);for(const e of E){if(e.type==='rect'){ctx.fillStyle=e.color;ctx.fillRect(e.x,e.y,e.w,e.h);if(e.stroke){ctx.strokeStyle=e.stroke;ctx.strokeRect(e.x,e.y,e.w,e.h)}}else if(e.type==='image'){const im=imgs[e.name];if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,e.x,e.y,e.w,e.h)}else{ctx.fillStyle=e.color;const family=(custom.value.trim()||font.value).replace(/["\\]/g,'');ctx.font='bold '+e.size+'px "'+family+'", "Noto Serif CJK TC", serif';ctx.textAlign=e.align;ctx.textBaseline='middle';const lines=e.text.split('\n'),lh=e.size*1.25;lines.forEach((l,i)=>ctx.fillText(l,e.x+(e.align==='center'?e.w/2:0),e.y+e.h/2+(i-(lines.length-1)/2)*lh,e.w));}}}
+const W=1056,H=1408;
+let ready=false, exporting=false;
+const family=()=> (custom.value.trim()||font.value).replace(/["\\]/g,'');
+function fontSpec(size){return 'bold '+size+'px "'+family()+'", "Noto Serif CJK TC", serif';}
+function wrap(g,text,width){
+  const out=[];
+  for(const paragraph of text.split('\n')){
+    let line='';
+    for(const ch of Array.from(paragraph)){
+      if(line && g.measureText(line+ch).width>width){out.push(line);line=ch;}else line+=ch;
+    }
+    out.push(line);
+  }
+  return out;
+}
+function layout(g,e){
+  const width=e.w-8,height=e.h-4;
+  let size=Math.min(e.size,100),lines,lh;
+  for(;;){
+    g.font=fontSpec(size); lines=wrap(g,e.text,width);
+    const m=g.measureText('國Ag');
+    lh=Math.max(size*1.16,(m.actualBoundingBoxAscent||size*.8)+(m.actualBoundingBoxDescent||size*.2)+1);
+    if((lines.length*lh<=height && lines.every(l=>g.measureText(l).width<=width)) || size<=1)break;
+    size=Math.max(1,size-1);
+  }
+  return {size,lines,lh};
+}
+function render(g,scale=1){
+  g.save();g.setTransform(scale,0,0,scale,0,0);g.clearRect(0,0,W,H);
+  for(const e of E){
+    if(e.type==='rect'){g.fillStyle=e.color;g.fillRect(e.x,e.y,e.w,e.h);if(e.stroke){g.strokeStyle=e.stroke;g.strokeRect(e.x,e.y,e.w,e.h);}}
+    else if(e.type==='image'){const im=imgs[e.name];if(im&&im.complete&&im.naturalWidth)g.drawImage(im,e.x,e.y,e.w,e.h);}
+    else if(e.type==='text'){
+      const {size,lines,lh}=layout(g,e);g.font=fontSpec(size);g.fillStyle=e.color;g.textAlign=e.align;g.textBaseline='middle';
+      lines.forEach((line,i)=>g.fillText(line,e.x+(e.align==='center'?e.w/2:4),e.y+e.h/2+(i-(lines.length-1)/2)*lh));
+    }
+  }
+  g.restore();
+}
+function draw(){render(ctx);}
+async function waitFonts(){if(document.fonts){try{await document.fonts.load(fontSpec(32),textEntries().map(e=>e.text).join(''));}catch(err){console.warn(err);}await document.fonts.ready;}}
 function controls(){fields.textContent='';textEntries().forEach((e,i)=>{const d=document.createElement('fieldset'),legend=document.createElement('legend'),t=document.createElement('textarea'),s=document.createElement('input'),co=document.createElement('input');legend.textContent=(i+1)+'. '+original.filter(x=>x.type==='text')[i].text.split('\n')[0];t.value=e.text;t.setAttribute('aria-label','文字 '+(i+1));s.type='number';s.min=10;s.max=100;s.value=e.size;s.setAttribute('aria-label','字體大小');co.type='color';co.value=e.color;co.setAttribute('aria-label','文字顏色');t.oninput=()=>{e.text=t.value;draw()};s.oninput=()=>{if(s.value!==''&&Number.isFinite(+s.value)){e.size=Math.min(100,Math.max(10,+s.value));draw()}};co.oninput=()=>{e.color=co.value;draw()};d.append(legend,t,document.createTextNode(' 字體大小 '),s,document.createTextNode(' 顏色 '),co);fields.append(d);});}
-font.onchange=custom.oninput=draw;
+font.onchange=custom.oninput=()=>{draw();waitFonts().then(draw);};
 controls();draw();
-Promise.all(E.filter(e=>e.type==='image').map(e=>new Promise(resolve=>{const im=new Image();imgs[e.name]=im;im.onload=()=>resolve(true);im.onerror=()=>resolve(false);im.src=e.src;}))).then(results=>{draw();if(results.every(Boolean)){download.disabled=false;status.textContent='可開始編輯及匯出。';}else{status.textContent='部分插畫載入失敗，請重新整理。';}});
-download.onclick=()=>{draw();const a=document.createElement('a');a.download='poster.png';a.href=c.toDataURL('image/png');document.body.append(a);a.click();a.remove();status.textContent='已提出 PNG 下載，請確認下載資料夾。';};
+const imagesReady=Promise.all(E.filter(e=>e.type==='image').map(async e=>{
+  const im=new Image();imgs[e.name]=im;
+  await new Promise((resolve,reject)=>{im.onload=resolve;im.onerror=()=>reject(new Error(e.name));im.src=e.src;});
+  if(im.decode)await im.decode();
+  if(!im.naturalWidth)throw new Error(e.name);
+}));
+imagesReady.then(async()=>{await waitFonts();draw();ready=true;download.disabled=false;status.textContent='所有插畫已載入，可編輯及匯出完整海報。';}).catch(err=>{status.textContent='插畫載入失敗，請重新整理：'+err.message;});
+download.onclick=async()=>{
+  if(!ready||exporting)return;
+  exporting=true;download.disabled=true;status.textContent='正在產生完整海報…';
+  try{
+    await imagesReady;await waitFonts();draw();
+    const scale=Number(document.getElementById('resolution').value)===1?1:2;
+    const out=document.createElement('canvas');out.width=W*scale;out.height=H*scale;
+    render(out.getContext('2d'),scale);
+    const blob=await new Promise((resolve,reject)=>out.toBlob(b=>b?resolve(b):reject(new Error('PNG 編碼失敗')),'image/png'));
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.download='poster.png';a.href=url;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+    status.textContent='完整 PNG 已產生（'+out.width+' × '+out.height+'），請確認下載資料夾。';
+  }catch(err){status.textContent='匯出失敗：'+err.message+'。請重試或改用 Chrome / Edge。';}
+  finally{exporting=false;download.disabled=!ready;}
+};
 document.getElementById('save').onclick=()=>{try{localStorage.setItem(key,JSON.stringify({texts:textEntries().map(({text,size,color})=>({text,size,color})),font:font.value,custom:custom.value}));status.textContent='已儲存於此瀏覽器。';}catch(err){status.textContent='此瀏覽器不允許本機儲存，仍可匯出 PNG。';}};
 document.getElementById('reset').onclick=()=>{try{localStorage.removeItem(key);localStorage.removeItem('lunch-editor');}catch(err){}E=JSON.parse(JSON.stringify(original));font.selectedIndex=0;custom.value='';controls();draw();status.textContent='已恢復預設內容。';};
 </script></body></html>
