@@ -1,0 +1,29 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Lunch Party//Calendar Invitation//ZH-TW
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:20261212-lunch-party@lyonl1002.github.io
+DTSTAMP:20261209T001414Z
+DTSTART:20261212T040000Z
+DTEND:20261212T070000Z
+SUMMARY:眾者啖觀樂山水・聚餐暨交換物品大會
+LOCATION:榮榮園浙寧餐廳 2 樓，台北市大安區信義路四段25
+ 號
+DESCRIPTION:Dress Code：黑色\n當日活動：交換物品大會，請依
+ 海報清單準備物品。\n聚餐邀請及交換物品清單：https://l
+ yonl1002.github.io/lunch_party/\n結束時間暫定。
+URL:https://lyonl1002.github.io/lunch_party/
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:聚餐提醒（前一天）
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-PT1H
+ACTION:DISPLAY
+DESCRIPTION:聚餐提醒（前一小時）
+END:VALARM
+END:VEVENT
+END:VCALENDAR
